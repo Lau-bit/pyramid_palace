@@ -10,8 +10,13 @@ export function initScene() {
     // Temporarily set a background color until panorama loads
     scene.background = new THREE.Color(0x87CEEB);
     const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 10000); // Increased far plane
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        powerPreference: 'high-performance',
+        stencil: false
+    });
     renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // Cap pixel ratio for performance
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -38,6 +43,28 @@ export function initScene() {
     directionalLight.shadow.camera.near = 1;
     directionalLight.shadow.camera.far = 1600;
     scene.add(directionalLight);
+
+    // Mode-based lights (initially off, controlled by modes.js)
+    const capstoneLight = new THREE.PointLight(0xffffff, 0, 200);
+    capstoneLight.position.set(0, 101, 0); // Capstone position
+    scene.add(capstoneLight);
+
+    const pillarLights = [];
+    const pillarPositions = [
+        { angle: Math.PI / 4, distance: 181.42 },
+        { angle: 3 * Math.PI / 4, distance: 181.42 },
+        { angle: 5 * Math.PI / 4, distance: 181.42 },
+        { angle: 7 * Math.PI / 4, distance: 181.42 }
+    ];
+
+    pillarPositions.forEach(pos => {
+        const x = Math.cos(pos.angle) * pos.distance;
+        const z = Math.sin(pos.angle) * pos.distance;
+        const light = new THREE.PointLight(0xffffff, 0, 150);
+        light.position.set(x, 69, z); // Pillar crystal top position
+        scene.add(light);
+        pillarLights.push(light);
+    });
 
     // Loading manager to wait for textures
     const loadingManager = new THREE.LoadingManager();
@@ -178,12 +205,15 @@ export function initScene() {
     const trees = [];
     const fogMeshes = [];
 
-    // Animation loop
+    // Animation loop (can accept external update callback)
     const clock = new THREE.Clock();
+    let externalUpdate = null;
+
     function animateFn() {
         requestAnimationFrame(animateFn);
         const delta = clock.getDelta();
         controls.update();
+
         // Animate clouds
         clouds.forEach(cloud => {
             cloud.position.x += 2 * delta; // Slower drift to the right
@@ -193,8 +223,19 @@ export function initScene() {
             // Billboard effect: always face the camera
             cloud.lookAt(camera.position);
         });
+
+        // Call external update function if provided (for psi particles, etc.)
+        if (externalUpdate) {
+            externalUpdate(delta);
+        }
+
         // No animation for fog walls
         renderer.render(scene, camera);
+    }
+
+    // Function to set external update callback
+    function setExternalUpdate(callback) {
+        externalUpdate = callback;
     }
 
     // Content placement function
@@ -209,19 +250,22 @@ export function initScene() {
         renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    return { 
-        scene, 
-        camera, 
-        renderer, 
-        controls, 
-        loadingManager, 
-        chakraStones, 
+    return {
+        scene,
+        camera,
+        renderer,
+        controls,
+        loadingManager,
+        chakraStones,
         chakraLights,
-        clouds, 
-        trees, 
-        fogMeshes, 
+        capstoneLight,
+        pillarLights,
+        clouds,
+        trees,
+        fogMeshes,
         clickableObjects,
         placeContent,
-        animate: animateFn
+        animate: animateFn,
+        setExternalUpdate
     };
 }

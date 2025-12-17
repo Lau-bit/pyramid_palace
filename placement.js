@@ -406,4 +406,99 @@ export function placeContentFn(scene, skyTexture, mountainTexture, sandTexture, 
         beam.quaternion.copy(targetQuaternion);
         scene.add(beam);
     }
+
+    // Metallic containment circle - symbolic boundary around the 4 pillars
+    // Creates a low wall/ring encircling the entire sacred structure
+    // Lowered to slightly intersect with ground
+    const containmentRadius = pillarDistance + 25; // Slightly larger than pillar positions
+    const containmentThickness = 2;
+    const containmentGeometry = new THREE.TorusGeometry(containmentRadius, containmentThickness / 2, 4, 64);
+    const containmentMaterial = new THREE.MeshStandardMaterial({
+        color: 0x8a8a8a,      // Aged silver/iron color
+        metalness: 0.85,
+        roughness: 0.4,
+        envMapIntensity: 0.5
+    });
+    const containmentRing = new THREE.Mesh(containmentGeometry, containmentMaterial);
+    containmentRing.rotation.x = Math.PI / 2; // Lay flat
+    containmentRing.position.y = -0.3; // Slightly intersecting with ground
+    containmentRing.castShadow = true;
+    containmentRing.receiveShadow = true;
+    scene.add(containmentRing);
+
+    // Add a second, slightly higher ring for visual depth (like ancient metalwork)
+    const containmentRing2Geometry = new THREE.TorusGeometry(containmentRadius, containmentThickness / 3, 4, 64);
+    const containmentRing2 = new THREE.Mesh(containmentRing2Geometry, containmentMaterial);
+    containmentRing2.rotation.x = Math.PI / 2;
+    containmentRing2.position.y = 0.8; // Just above ground
+    containmentRing2.castShadow = true;
+    containmentRing2.receiveShadow = true;
+    scene.add(containmentRing2);
+
+    // White energy line outlines for the main pyramid
+    // Material matching the capstone-pillar energy beams
+    const pyramidOutlineMaterial = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.6,
+        transparent: true,
+        opacity: 0.7
+    });
+
+    // Pyramid edge energy lines - 4 edges from base corners to apex
+    // The pyramid is rotated 45 degrees, so corners are at angles 45, 135, 225, 315 degrees
+    const baseCornerAngles = [Math.PI / 4, 3 * Math.PI / 4, 5 * Math.PI / 4, 7 * Math.PI / 4];
+    const edgeOffset = 0.5; // Offset slightly above pyramid surface
+
+    for (let i = 0; i < 4; i++) {
+        const angle = baseCornerAngles[i];
+        // Base corner position (slightly offset outward for visibility)
+        const cornerX = Math.cos(angle) * (pyramidRadius + edgeOffset);
+        const cornerZ = Math.sin(angle) * (pyramidRadius + edgeOffset);
+        const baseCorner = new THREE.Vector3(cornerX, edgeOffset, cornerZ);
+
+        // Apex position (slightly offset upward)
+        const apexOffset = new THREE.Vector3(0, pyramidHeight + edgeOffset * 0.5, 0);
+
+        // Create edge beam
+        const direction = new THREE.Vector3().subVectors(apexOffset, baseCorner).normalize();
+        const length = new THREE.Vector3().subVectors(apexOffset, baseCorner).length();
+        const midpoint = new THREE.Vector3().addVectors(baseCorner, apexOffset).multiplyScalar(0.5);
+
+        const edgeGeometry = new THREE.CylinderGeometry(0.1, 0.1, length, 8);
+        const edgeBeam = new THREE.Mesh(edgeGeometry, pyramidOutlineMaterial);
+        edgeBeam.position.copy(midpoint);
+        const targetQuaternion = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction);
+        edgeBeam.quaternion.copy(targetQuaternion);
+        scene.add(edgeBeam);
+    }
+
+    // Ground-level base outline - 4 edges forming a square at ground level
+    const baseOutlineY = 0.3; // Floating minimally above ground
+    for (let i = 0; i < 4; i++) {
+        const angle1 = baseCornerAngles[i];
+        const angle2 = baseCornerAngles[(i + 1) % 4];
+
+        const corner1 = new THREE.Vector3(
+            Math.cos(angle1) * pyramidRadius,
+            baseOutlineY,
+            Math.sin(angle1) * pyramidRadius
+        );
+        const corner2 = new THREE.Vector3(
+            Math.cos(angle2) * pyramidRadius,
+            baseOutlineY,
+            Math.sin(angle2) * pyramidRadius
+        );
+
+        const direction = new THREE.Vector3().subVectors(corner2, corner1).normalize();
+        const length = new THREE.Vector3().subVectors(corner2, corner1).length();
+        const midpoint = new THREE.Vector3().addVectors(corner1, corner2).multiplyScalar(0.5);
+
+        const baseEdgeGeometry = new THREE.CylinderGeometry(0.1, 0.1, length, 8);
+        const baseEdgeBeam = new THREE.Mesh(baseEdgeGeometry, pyramidOutlineMaterial);
+        baseEdgeBeam.position.copy(midpoint);
+        const targetQuaternion = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction);
+        baseEdgeBeam.quaternion.copy(targetQuaternion);
+        scene.add(baseEdgeBeam);
+    }
 }

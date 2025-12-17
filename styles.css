@@ -1,0 +1,191 @@
+/* Base styles */
+body {
+    margin: 0;
+    overflow: hidden;
+    background: #000;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+canvas {
+    display: block;
+}
+
+/* Mode selector UI */
+#modeSelector {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 1000;
+}
+
+#modeButton {
+    width: 50px;
+    height: 50px;
+    background: #000;
+    border: 2px solid #fff;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+}
+
+#modeButton:hover {
+    background: #222;
+    transform: scale(1.05);
+}
+
+#modeButton svg {
+    width: 28px;
+    height: 28px;
+    fill: #fff;
+}
+
+#modeMenu {
+    position: absolute;
+    bottom: 60px;
+    right: 0;
+    background: rgba(0, 0, 0, 0.95);
+    border: 2px solid #fff;
+    border-radius: 12px;
+    padding: 12px;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 200px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.8);
+}
+
+#modeMenu.active {
+    display: flex;
+}
+
+.mode-option {
+    padding: 12px 16px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    color: #fff;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: left;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.mode-option:hover {
+    background: rgba(255, 255, 255, 0.15);
+    transform: translateX(-4px);
+}
+
+.mode-option.active {
+    border-color: currentColor;
+    box-shadow: 0 0 12px currentColor;
+}
+
+.mode-option[data-mode="none"] {
+    color: #999;
+}
+
+.mode-option[data-mode="survival"] {
+    color: #ff3333;
+}
+
+.mode-option[data-mode="sensuality"] {
+    color: #ff6b9d;
+}
+
+.mode-option[data-mode="science"] {
+    color: #4dd0e1;
+}
+
+.mode-option[data-mode="spirituality"] {
+    color: #ffeb3b;
+}
+
+.mode-option[data-mode="soul"] {
+    color: #9c27b0;
+}
+
+/* Menu divider */
+.menu-divider {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.2);
+    margin: 8px 0;
+}
+
+/* Stream controls section */
+.stream-controls {
+    padding: 8px 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 8px;
+}
+
+.stream-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #aaa;
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 10px;
+}
+
+.stream-icon {
+    font-size: 14px;
+}
+
+.speed-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.speed-control label {
+    color: #888;
+    font-size: 12px;
+    min-width: 40px;
+}
+
+#speedSlider {
+    flex: 1;
+    height: 4px;
+    -webkit-appearance: none;
+    appearance: none;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 2px;
+    cursor: pointer;
+}
+
+#speedSlider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    background: #fff;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+}
+
+#speedSlider::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+}
+
+#speedSlider::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    background: #fff;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+#speedValue {
+    color: #fff;
+    font-size: 12px;
+    min-width: 35px;
+    text-align: right;
+    font-family: monospace;
+}

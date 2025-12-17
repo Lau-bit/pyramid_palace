@@ -1,16 +1,41 @@
-<!-- File 1: index.html (HTML, CSS, and Utilities) -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Three.js 7-Chakra Mind Palace Pyramid</title>
-    <style>
-        body { margin: 0; overflow: hidden; background: #000; }
-        canvas { display: block; }
-    </style>
+    <title>Pyramid Palace - Psi Energy Enhanced</title>
+    <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+    <!-- Mode Selector UI -->
+    <div id="modeSelector">
+        <div id="modeMenu">
+            <div class="mode-option active" data-mode="none">No Mode</div>
+            <div class="mode-option" data-mode="survival">Survival</div>
+            <div class="mode-option" data-mode="sensuality">Sensuality</div>
+            <div class="mode-option" data-mode="science">Science</div>
+            <div class="mode-option" data-mode="spirituality">Spirituality</div>
+            <div class="mode-option" data-mode="soul">Soul</div>
+            <div class="menu-divider"></div>
+            <div class="stream-controls">
+                <div class="stream-header">
+                    <span class="stream-icon">⚡</span>
+                    <span>Energy Streams</span>
+                </div>
+                <div class="speed-control">
+                    <label for="speedSlider">Speed</label>
+                    <input type="range" id="speedSlider" min="0" max="100" value="10">
+                    <span id="speedValue">10%</span>
+                </div>
+            </div>
+        </div>
+        <button id="modeButton" title="Select Energy Mode">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2L2 22h20L12 2z"/>
+            </svg>
+        </button>
+    </div>
+
     <script type="importmap">
         {
             "imports": {
@@ -19,17 +44,6 @@
             }
         }
     </script>
-    <script type="module">
-        import * as THREE from 'three';
-        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-        import { initScene } from './scene.js';
-
-        // Main initialization
-        const { loadingManager, placeContent, animate } = initScene();
-        loadingManager.onLoad = () => {
-            placeContent();
-            animate();
-        };
-    </script>
+    <script type="module" src="./main.js"></script>
 </body>
 </html>

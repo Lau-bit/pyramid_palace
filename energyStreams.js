@@ -381,8 +381,8 @@ export function updateAllEnergyStreams(delta) {
 
         // Longer paths need faster multiplier to appear synced
         if (type === 'cosmic_down' || type === 'cosmic_up') {
-            // Cosmic streams: reduced by 75% (from 4.0 to 1.0) for slower, more majestic flow
-            speedMultiplier = 1.0;
+            // Cosmic streams: reduced to 1/10 for very slow, majestic cosmic flow
+            speedMultiplier = 0.1;
         }
 
         updateStream(stream, delta, speedMultiplier);

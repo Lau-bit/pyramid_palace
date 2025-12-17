@@ -242,8 +242,9 @@ export function switchMode(mode, lights, particles) {
  * Initializes the mode selector UI and event handlers
  * @param {Object} lights - Object containing capstoneLight and pillarLights
  * @param {Object} particles - Object containing capstone and pillars particle arrays
+ * @param {Function} resetCamera - Function to reset camera position
  */
-export function initModeSelector(lights, particles) {
+export function initModeSelector(lights, particles, resetCamera) {
     const modeButton = document.getElementById('modeButton');
     const modeMenu = document.getElementById('modeMenu');
 
@@ -293,6 +294,15 @@ export function initModeSelector(lights, particles) {
         // Prevent menu from closing when interacting with slider
         speedSlider.addEventListener('click', (e) => {
             e.stopPropagation();
+        });
+    }
+
+    // Reset camera button handler
+    const resetCameraBtn = document.getElementById('resetCameraBtn');
+    if (resetCameraBtn && resetCamera) {
+        resetCameraBtn.addEventListener('click', () => {
+            resetCamera();
+            modeMenu.classList.remove('active');
         });
     }
 }

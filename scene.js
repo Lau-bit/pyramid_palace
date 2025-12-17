@@ -250,6 +250,13 @@ export function initScene() {
         renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
+    // Reset camera to default position
+    function resetCamera() {
+        camera.position.set(0, 38 + 200, 500);
+        controls.target.set(0, 38, 0);
+        controls.update();
+    }
+
     return {
         scene,
         camera,
@@ -266,6 +273,7 @@ export function initScene() {
         clickableObjects,
         placeContent,
         animate: animateFn,
-        setExternalUpdate
+        setExternalUpdate,
+        resetCamera
     };
 }

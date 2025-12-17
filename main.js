@@ -12,7 +12,8 @@ const {
     animate,
     setExternalUpdate,
     capstoneLight,
-    pillarLights
+    pillarLights,
+    resetCamera
 } = sceneData;
 
 // Psi particles (will be created after content loads)
@@ -32,7 +33,7 @@ loadingManager.onLoad = () => {
 
     // Initialize mode selector UI
     const lights = { capstoneLight, pillarLights };
-    initModeSelector(lights, psiParticles);
+    initModeSelector(lights, psiParticles, resetCamera);
 
     // Register psi particle update callback with scene animation loop
     setExternalUpdate((delta) => {

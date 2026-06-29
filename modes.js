@@ -305,6 +305,29 @@ export function initModeSelector(lights, particles, resetCamera) {
             modeMenu.classList.remove('active');
         });
     }
+
+    // Keyboard hotkeys 1-6 for mode switching
+    const modeKeys = {
+        '1': 'none',
+        '2': 'survival',
+        '3': 'sensuality',
+        '4': 'science',
+        '5': 'spirituality',
+        '6': 'soul'
+    };
+
+    document.addEventListener('keydown', (e) => {
+        // Ignore if user is typing in an input field
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+            return;
+        }
+
+        const mode = modeKeys[e.key];
+        if (mode) {
+            switchMode(mode, lights, particles);
+            modeMenu.classList.remove('active');
+        }
+    });
 }
 
 /**

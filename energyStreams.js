@@ -4,7 +4,6 @@ import * as THREE from 'three';
 
 // Stream configuration
 const SKY_HEIGHT = 1333;
-const GROUND_DEPTH = -30;
 const CAPSTONE_Y = 101;
 const GROUND_INTEGRATION_Y = -15; // Below lowest chakra, inside pyramid base
 const PARTICLES_PER_STREAM = 60;
@@ -14,7 +13,10 @@ const COSMIC_PARTICLES = 210; // 120 + 75% = 210 particles for sky link streams
 const PILLAR_ANGLES = [Math.PI / 4, 3 * Math.PI / 4, 5 * Math.PI / 4, 7 * Math.PI / 4];
 const PILLAR_DISTANCE = 181.42;
 const PILLAR_CRYSTAL_Y = 73; // 60 + groundHeight(~0) + 9 + 4
+const PILLAR_CRYSTAL_CENTER_Y = 69; // 60 + groundHeight(~0) + 9 (crystal center)
+const PILLAR_BASE_Y = 1; // Yellow base Y position (groundHeight + 1)
 const PILLAR_BASE_RADIUS = 12; // Match pillar base width for stream radius
+const CRYSTAL_RADIUS = 8; // Octahedron radius - corners are at this distance from center
 
 // Stream state
 let streamSpeed = 0.1; // 10% default - very slow for passive viewing
@@ -114,7 +116,7 @@ function createEnergyStream(start, end, colorPrimary, colorSecondary, count, str
     geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
 
     const material = new THREE.PointsMaterial({
-        size: 3.5,
+        size: 2.3,
         vertexColors: true,
         transparent: true,
         opacity: 0.85,
@@ -197,9 +199,18 @@ function updateStream(stream, delta, speedMultiplier = 1.0) {
         const offsetZ = Math.sin(laneAngle) * effectiveRadius;
 
         const i3 = i * 3;
-        positions[i3] = basePos.x + perpX.x * offsetX + perpZ.x * offsetZ;
-        positions[i3 + 1] = basePos.y + perpX.y * offsetX + perpZ.y * offsetZ;
-        positions[i3 + 2] = basePos.z + perpX.z * offsetX + perpZ.z * offsetZ;
+
+        // Ground streams move in straight lines (no lane offset)
+        const streamType = stream.userData.streamType;
+        if (streamType === 'ground_up' || streamType === 'ground_down') {
+            positions[i3] = basePos.x;
+            positions[i3 + 1] = basePos.y;
+            positions[i3 + 2] = basePos.z;
+        } else {
+            positions[i3] = basePos.x + perpX.x * offsetX + perpZ.x * offsetZ;
+            positions[i3 + 1] = basePos.y + perpX.y * offsetX + perpZ.y * offsetZ;
+            positions[i3 + 2] = basePos.z + perpX.z * offsetX + perpZ.z * offsetZ;
+        }
     }
 
     stream.geometry.attributes.position.needsUpdate = true;
@@ -219,7 +230,6 @@ export function createAllEnergyStreams(scene) {
     // Stream radii - tighter for mechanical/data appearance
     const cosmicRadius = 6; // Central cosmic beam - tighter
     const gridStreamRadius = 8; // Capstone-pillar grid streams
-    const groundStreamRadius = 10; // Pillar-ground streams - slightly wider
 
     // 1. Cosmic streams (sky <-> capstone) - bidirectional, increased density
     // Download: Sky -> Capstone (synced with capstone->pillar streams)
@@ -246,7 +256,6 @@ export function createAllEnergyStreams(scene) {
         const x = Math.cos(angle) * PILLAR_DISTANCE;
         const z = Math.sin(angle) * PILLAR_DISTANCE;
         const pillarPos = new THREE.Vector3(x, PILLAR_CRYSTAL_Y, z);
-        const groundPos = new THREE.Vector3(x, GROUND_DEPTH, z);
 
         // Distribution Out: Capstone -> Pillar (synced with cosmic_down)
         const distOut = createEnergyStream(
@@ -266,23 +275,41 @@ export function createAllEnergyStreams(scene) {
         scene.add(distIn);
         allStreams.push(distIn);
 
-        // Grounding Down: Pillar -> Ground (synced with dist_in / pillar->capstone)
-        const groundDown = createEnergyStream(
-            pillarPos, groundPos,
-            currentSecondaryColor, currentPrimaryColor,
-            PARTICLES_PER_STREAM, 'ground_down', groundStreamRadius
-        );
-        scene.add(groundDown);
-        allStreams.push(groundDown);
+        // Create 4 streams per pillar from crystal corners to yellow base
+        // Octahedron has 4 equatorial corners at 0, 90, 180, 270 degrees
+        const cornerAngles = [0, Math.PI / 2, Math.PI, 3 * Math.PI / 2];
+        const particlesPerCornerStream = Math.floor(PARTICLES_PER_STREAM / 4) * 2; // Split particles among 4 streams, x2 for bidirectional
 
-        // Grounding Up: Ground -> Pillar (synced with dist_out / capstone->pillar)
-        const groundUp = createEnergyStream(
-            groundPos, pillarPos,
-            currentPrimaryColor, currentSecondaryColor,
-            PARTICLES_PER_STREAM, 'ground_up', groundStreamRadius
-        );
-        scene.add(groundUp);
-        allStreams.push(groundUp);
+        for (let c = 0; c < 4; c++) {
+            const cornerAngle = cornerAngles[c];
+            // Crystal corner position (at equator of octahedron)
+            const cornerX = x + Math.cos(cornerAngle) * CRYSTAL_RADIUS;
+            const cornerZ = z + Math.sin(cornerAngle) * CRYSTAL_RADIUS;
+            const crystalCornerPos = new THREE.Vector3(cornerX, PILLAR_CRYSTAL_CENTER_Y, cornerZ);
+
+            // Yellow base edge position (matching corner direction)
+            const baseX = x + Math.cos(cornerAngle) * (PILLAR_BASE_RADIUS * 0.8);
+            const baseZ = z + Math.sin(cornerAngle) * (PILLAR_BASE_RADIUS * 0.8);
+            const basePos = new THREE.Vector3(baseX, PILLAR_BASE_Y, baseZ);
+
+            // Grounding Down: Crystal corner -> Base (synced with dist_in / pillar->capstone)
+            const groundDown = createEnergyStream(
+                crystalCornerPos, basePos,
+                currentSecondaryColor, currentPrimaryColor,
+                particlesPerCornerStream, 'ground_down', 1 // Thin stream radius
+            );
+            scene.add(groundDown);
+            allStreams.push(groundDown);
+
+            // Grounding Up: Base -> Crystal corner (synced with dist_out / capstone->pillar)
+            const groundUp = createEnergyStream(
+                basePos, crystalCornerPos,
+                currentPrimaryColor, currentSecondaryColor,
+                particlesPerCornerStream, 'ground_up', 1 // Thin stream radius
+            );
+            scene.add(groundUp);
+            allStreams.push(groundUp);
+        }
     }
 
     return allStreams;

@@ -293,6 +293,20 @@ export function placeContentFn(scene, skyTexture, mountainTexture, sandTexture, 
     capstoneGlow.position.set(0, capstonePositionY, 0); // Center at capstone center (intersection point)
     scene.add(capstoneGlow);
 
+    // Add large white glow sphere (always visible, matching no-mode pillar light color)
+    const whiteGlowGeometry = new THREE.SphereGeometry(35, 32, 32);
+    const whiteGlowMaterial = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.12,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.BackSide
+    });
+    const capstoneWhiteGlow = new THREE.Mesh(whiteGlowGeometry, whiteGlowMaterial);
+    capstoneWhiteGlow.position.set(0, capstonePositionY, 0);
+    scene.add(capstoneWhiteGlow);
+
     // Vertical energy line: white light beam through chakras, capstone, and infinitely high
     const beamStartY = pyramidHeight; // Start from the main pyramid's apex at y=100
     const beamHeight = 9900; // Adjusted to extend upwards to approximately y=10000
@@ -379,6 +393,20 @@ export function placeContentFn(scene, skyTexture, mountainTexture, sandTexture, 
         crystal.castShadow = false;
         scene.add(crystal);
 
+        // Add glow sphere around crystal to make it look like light source
+        const crystalGlowGeometry = new THREE.SphereGeometry(12, 16, 16);
+        const crystalGlowMaterial = new THREE.MeshBasicMaterial({
+            color: 0x87CEEB,
+            transparent: true,
+            opacity: 0.15,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.BackSide
+        });
+        const crystalGlow = new THREE.Mesh(crystalGlowGeometry, crystalGlowMaterial);
+        crystalGlow.position.set(x, 60 + groundHeight + 9, z);
+        scene.add(crystalGlow);
+
         // Store pillar top position for energy grid, offset higher within the crystal
         const crystalTopY = 60 + groundHeight + 9 + 4;
         pillarTops.push(new THREE.Vector3(x, crystalTopY, z));
@@ -450,11 +478,22 @@ export function placeContentFn(scene, skyTexture, mountainTexture, sandTexture, 
     const baseCornerAngles = [Math.PI / 4, 3 * Math.PI / 4, 5 * Math.PI / 4, 7 * Math.PI / 4];
     const edgeOffset = 0.5; // Offset slightly above pyramid surface
 
+    // Add metallic contact points at pyramid corners where energy lines touch
+    const contactMaterial = new THREE.MeshStandardMaterial({
+        color: 0xc0c0c0,
+        metalness: 1.0,
+        roughness: 0.1,
+        emissive: 0x404040,
+        emissiveIntensity: 0.3
+    });
+
     for (let i = 0; i < 4; i++) {
         const angle = baseCornerAngles[i];
-        // Base corner position (slightly offset outward for visibility)
+        // Match the energy line position exactly
         const cornerX = Math.cos(angle) * (pyramidRadius + edgeOffset);
         const cornerZ = Math.sin(angle) * (pyramidRadius + edgeOffset);
+
+        // Base corner position for energy line (matching contact point)
         const baseCorner = new THREE.Vector3(cornerX, edgeOffset, cornerZ);
 
         // Apex position (slightly offset upward)
@@ -471,34 +510,316 @@ export function placeContentFn(scene, skyTexture, mountainTexture, sandTexture, 
         const targetQuaternion = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction);
         edgeBeam.quaternion.copy(targetQuaternion);
         scene.add(edgeBeam);
+
+        // Metallic contact sphere at corner (at same position as energy line base)
+        const contactGeometry = new THREE.SphereGeometry(1.5, 16, 16);
+        const contact = new THREE.Mesh(contactGeometry, contactMaterial);
+        contact.position.set(cornerX, edgeOffset, cornerZ);
+        contact.castShadow = true;
+        scene.add(contact);
     }
 
-    // Ground-level base outline - 4 edges forming a square at ground level
-    const baseOutlineY = 0.3; // Floating minimally above ground
+    // Ground-level metal connector paths between the 4 pillars
+    // Create flat metallic structures connecting all pillars in a square pattern
+    const pathWidth = 3; // Width of the connector path
+    const pathHeight = 0.4; // Thickness of the metal path
+    const pathY = 0.2; // Height above ground
+    const connectorMaterial = new THREE.MeshStandardMaterial({
+        color: 0x5a5a5a,        // Dark metallic gray
+        metalness: 0.9,
+        roughness: 0.3,
+        envMapIntensity: 0.7,
+        emissive: 0x222222,
+        emissiveIntensity: 0.1
+    });
+
+    // Create connectors between adjacent pillars (forming a square)
     for (let i = 0; i < 4; i++) {
-        const angle1 = baseCornerAngles[i];
-        const angle2 = baseCornerAngles[(i + 1) % 4];
+        const angle1 = angles[i];
+        const angle2 = angles[(i + 1) % 4];
 
-        const corner1 = new THREE.Vector3(
-            Math.cos(angle1) * pyramidRadius,
-            baseOutlineY,
-            Math.sin(angle1) * pyramidRadius
+        const x1 = Math.cos(angle1) * pillarDistance;
+        const z1 = Math.sin(angle1) * pillarDistance;
+        const x2 = Math.cos(angle2) * pillarDistance;
+        const z2 = Math.sin(angle2) * pillarDistance;
+
+        const groundHeight1 = getGroundHeight(x1, z1);
+        const groundHeight2 = getGroundHeight(x2, z2);
+        const avgGroundHeight = (groundHeight1 + groundHeight2) / 2;
+
+        const start = new THREE.Vector3(x1, avgGroundHeight + pathY, z1);
+        const end = new THREE.Vector3(x2, avgGroundHeight + pathY, z2);
+
+        const direction = new THREE.Vector3().subVectors(end, start).normalize();
+        const length = new THREE.Vector3().subVectors(end, start).length();
+        const midpoint = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
+
+        // Create flat box geometry for the path
+        const pathGeometry = new THREE.BoxGeometry(pathWidth, pathHeight, length);
+        const connectorPath = new THREE.Mesh(pathGeometry, connectorMaterial);
+        connectorPath.position.copy(midpoint);
+
+        // Rotate to align with connection direction
+        // Calculate rotation to align Z-axis with direction
+        const yaw = Math.atan2(direction.x, direction.z);
+        connectorPath.rotation.y = yaw;
+
+        connectorPath.castShadow = true;
+        connectorPath.receiveShadow = true;
+        scene.add(connectorPath);
+
+        // Add decorative edge trim (brighter metallic strips on sides)
+        const trimWidth = 0.3;
+        const trimHeight = pathHeight + 0.1;
+        const trimMaterial = new THREE.MeshStandardMaterial({
+            color: 0xa0a0a0,
+            metalness: 1.0,
+            roughness: 0.1,
+            envMapIntensity: 1.0,
+            emissive: 0x404040,
+            emissiveIntensity: 0.2
+        });
+
+        // Left trim
+        const trimGeometry = new THREE.BoxGeometry(trimWidth, trimHeight, length);
+        const leftTrim = new THREE.Mesh(trimGeometry, trimMaterial);
+        leftTrim.position.copy(midpoint);
+        leftTrim.position.x += Math.cos(yaw - Math.PI / 2) * (pathWidth / 2 + trimWidth / 2);
+        leftTrim.position.z += Math.sin(yaw - Math.PI / 2) * (pathWidth / 2 + trimWidth / 2);
+        leftTrim.rotation.y = yaw;
+        leftTrim.castShadow = true;
+        scene.add(leftTrim);
+
+        // Right trim
+        const rightTrim = new THREE.Mesh(trimGeometry, trimMaterial);
+        rightTrim.position.copy(midpoint);
+        rightTrim.position.x += Math.cos(yaw + Math.PI / 2) * (pathWidth / 2 + trimWidth / 2);
+        rightTrim.position.z += Math.sin(yaw + Math.PI / 2) * (pathWidth / 2 + trimWidth / 2);
+        rightTrim.rotation.y = yaw;
+        rightTrim.castShadow = true;
+        scene.add(rightTrim);
+    }
+
+    // PCB-like spiritual-digital circuitry patterns at ground level
+    // Create circuit traces, pads, and connection nodes OUTSIDE the pyramid only
+    const circuitY = 0.15; // Slightly below main paths
+    const traceWidth = 0.4;
+    const traceHeight = 0.15;
+    const pyramidExclusionRadius = pyramidRadius + 5; // Keep circuit outside pyramid base
+
+    // Circuit trace material (copper-like)
+    const traceMaterial = new THREE.MeshStandardMaterial({
+        color: 0xb87333,        // Copper color
+        metalness: 0.95,
+        roughness: 0.2,
+        envMapIntensity: 0.8,
+        emissive: 0x442200,
+        emissiveIntensity: 0.15
+    });
+
+    // Circuit pad material (gold-like for contacts)
+    const padMaterial = new THREE.MeshStandardMaterial({
+        color: 0xffd700,
+        metalness: 1.0,
+        roughness: 0.1,
+        envMapIntensity: 1.0,
+        emissive: 0x664400,
+        emissiveIntensity: 0.2
+    });
+
+    // Add radial traces from pyramid corner contact points to pillars
+    for (let i = 0; i < 4; i++) {
+        const angle = angles[i];
+        const x = Math.cos(angle) * pillarDistance;
+        const z = Math.sin(angle) * pillarDistance;
+
+        // Start from pyramid corner contact point (matching baseCornerAngles)
+        const cornerAngle = baseCornerAngles[i];
+        const startX = Math.cos(cornerAngle) * (pyramidRadius + edgeOffset);
+        const startZ = Math.sin(cornerAngle) * (pyramidRadius + edgeOffset);
+        const start = new THREE.Vector3(startX, circuitY, startZ);
+        const end = new THREE.Vector3(x, circuitY, z);
+
+        const direction = new THREE.Vector3().subVectors(end, start).normalize();
+        const length = new THREE.Vector3().subVectors(end, start).length();
+        const midpoint = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
+
+        // Main trace
+        const traceGeometry = new THREE.BoxGeometry(traceWidth, traceHeight, length);
+        const trace = new THREE.Mesh(traceGeometry, traceMaterial);
+        trace.position.copy(midpoint);
+        const yaw = Math.atan2(direction.x, direction.z);
+        trace.rotation.y= yaw;
+        trace.castShadow = true;
+        scene.add(trace);
+
+        // Add parallel traces for multi-layer circuit effect
+        for (let offset of [-1.2, 1.2]) {
+            const parallelTrace = new THREE.Mesh(traceGeometry, traceMaterial);
+            parallelTrace.position.copy(midpoint);
+            parallelTrace.position.x += Math.cos(yaw - Math.PI / 2) * offset;
+            parallelTrace.position.z += Math.sin(yaw - Math.PI / 2) * offset;
+            parallelTrace.rotation.y = yaw;
+            parallelTrace.castShadow = true;
+            scene.add(parallelTrace);
+        }
+
+        // Add connection pads along the trace
+        for (let t = 0.2; t <= 0.8; t += 0.3) {
+            const padPos = new THREE.Vector3().lerpVectors(start, end, t);
+            const padGeometry = new THREE.CylinderGeometry(0.6, 0.6, 0.25, 16);
+            const pad = new THREE.Mesh(padGeometry, padMaterial);
+            pad.position.copy(padPos);
+            pad.position.y += 0.05;
+            pad.rotation.x = Math.PI / 2;
+            pad.castShadow = true;
+            scene.add(pad);
+        }
+    }
+
+    // Add circular traces at different radii (like circuit rings)
+    // Only create rings that are outside the pyramid exclusion zone
+    const circuitRings = [pyramidExclusionRadius + 10, pyramidExclusionRadius + 40, pyramidExclusionRadius + 70];
+    for (let radius of circuitRings) {
+        const ringSegments = 64;
+        const ringGeometry = new THREE.TorusGeometry(radius, traceWidth / 2, 4, ringSegments);
+        const ring = new THREE.Mesh(ringGeometry, traceMaterial);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = circuitY;
+        ring.castShadow = true;
+        scene.add(ring);
+
+        // Add pads at cardinal points (all outside pyramid)
+        for (let i = 0; i < 8; i++) {
+            const padAngle = (i / 8) * Math.PI * 2;
+            const padX = Math.cos(padAngle) * radius;
+            const padZ = Math.sin(padAngle) * radius;
+            const padGeometry = new THREE.CylinderGeometry(0.8, 0.8, 0.3, 12);
+            const pad = new THREE.Mesh(padGeometry, padMaterial);
+            pad.position.set(padX, circuitY + 0.1, padZ);
+            pad.rotation.x = Math.PI / 2;
+            pad.castShadow = true;
+            scene.add(pad);
+        }
+    }
+
+    // Diagonal interconnect traces removed to clean up the circuit pattern
+
+    // Node material for processing nodes
+    const nodeMaterial = new THREE.MeshStandardMaterial({
+        color: 0x1a1a1a,        // Dark silicon-like
+        metalness: 0.3,
+        roughness: 0.6,
+        emissive: 0x0a0a0a,
+        emissiveIntensity: 0.1
+    });
+
+    // Add corner processing nodes (like smaller ICs at pillar bases)
+    for (let i = 0; i < 4; i++) {
+        const angle = angles[i];
+        const x = Math.cos(angle) * pillarDistance;
+        const z = Math.sin(angle) * pillarDistance;
+
+        const nodeSize = 8;
+        const nodeGeometry = new THREE.BoxGeometry(nodeSize, 0.4, nodeSize);
+        const cornerNode = new THREE.Mesh(nodeGeometry, nodeMaterial);
+        cornerNode.position.set(x, circuitY + 0.15, z);
+        cornerNode.rotation.y = Math.PI / 4;
+        cornerNode.castShadow = true;
+        cornerNode.receiveShadow = true;
+        scene.add(cornerNode);
+
+        // Add pin connections around the corner nodes
+        const pinCount = 16;
+        for (let j = 0; j < pinCount; j++) {
+            const pinAngle = (j / pinCount) * Math.PI * 2;
+            const pinRadius = nodeSize / 2 + 0.8;
+            const pinX = x + Math.cos(pinAngle) * pinRadius;
+            const pinZ = z + Math.sin(pinAngle) * pinRadius;
+
+            const pinGeometry = new THREE.BoxGeometry(0.3, 0.2, 0.6);
+            const pin = new THREE.Mesh(pinGeometry, padMaterial);
+            pin.position.set(pinX, circuitY + 0.1, pinZ);
+            pin.rotation.y = pinAngle;
+            pin.castShadow = true;
+            scene.add(pin);
+        }
+    }
+
+    // Add via connections (small vertical connectors) - only outside pyramid
+    // Place vias at strategic positions along circuit rings
+    const viaAngles = [0, Math.PI/4, Math.PI/2, 3*Math.PI/4, Math.PI, 5*Math.PI/4, 3*Math.PI/2, 7*Math.PI/4];
+    const viaRadius = pyramidExclusionRadius + 25;
+
+    for (let viaAngle of viaAngles) {
+        const vx = Math.cos(viaAngle) * viaRadius;
+        const vz = Math.sin(viaAngle) * viaRadius;
+
+        const viaGeometry = new THREE.CylinderGeometry(0.5, 0.5, 0.4, 12);
+        const via = new THREE.Mesh(viaGeometry, padMaterial);
+        via.position.set(vx, circuitY + 0.15, vz);
+        via.castShadow = true;
+        scene.add(via);
+
+        // Add glow effect for active vias
+        const viaGlowGeometry = new THREE.CylinderGeometry(0.8, 0.8, 0.1, 12);
+        const viaGlowMaterial = new THREE.MeshBasicMaterial({
+            color: 0x00ffff,
+            transparent: true,
+            opacity: 0.3,
+            emissive: 0x00ffff,
+            emissiveIntensity: 0.5
+        });
+        const viaGlow = new THREE.Mesh(viaGlowGeometry, viaGlowMaterial);
+        viaGlow.position.set(vx, circuitY + 0.35, vz);
+        scene.add(viaGlow);
+    }
+
+    // Add wiring from pillars to outermost circuit ring (beyond containment circle)
+    const outermostRingRadius = circuitRings[circuitRings.length - 1]; // Get the last/outermost ring
+    const wireY = 0.25; // Slightly above ground
+    const wireMaterial = new THREE.MeshStandardMaterial({
+        color: 0x404040,
+        metalness: 0.8,
+        roughness: 0.4,
+        emissive: 0x101010,
+        emissiveIntensity: 0.1
+    });
+
+    for (let i = 0; i < 4; i++) {
+        const angle = angles[i];
+        const pillarX = Math.cos(angle) * pillarDistance;
+        const pillarZ = Math.sin(angle) * pillarDistance;
+        const ringX = Math.cos(angle) * outermostRingRadius;
+        const ringZ = Math.sin(angle) * outermostRingRadius;
+
+        const start = new THREE.Vector3(pillarX, wireY, pillarZ);
+        const end = new THREE.Vector3(ringX, wireY, ringZ);
+
+        const direction = new THREE.Vector3().subVectors(end, start).normalize();
+        const length = new THREE.Vector3().subVectors(end, start).length();
+        const midpoint = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
+
+        // Create cable/wire geometry
+        const wireGeometry = new THREE.CylinderGeometry(0.3, 0.3, length, 12);
+        const wire = new THREE.Mesh(wireGeometry, wireMaterial);
+        wire.position.copy(midpoint);
+
+        // Rotate cylinder to align with direction vector
+        // Cylinder is created along Y-axis, need to rotate to point from pillar to ring
+        wire.quaternion.setFromUnitVectors(
+            new THREE.Vector3(0, 1, 0),
+            direction
         );
-        const corner2 = new THREE.Vector3(
-            Math.cos(angle2) * pyramidRadius,
-            baseOutlineY,
-            Math.sin(angle2) * pyramidRadius
-        );
 
-        const direction = new THREE.Vector3().subVectors(corner2, corner1).normalize();
-        const length = new THREE.Vector3().subVectors(corner2, corner1).length();
-        const midpoint = new THREE.Vector3().addVectors(corner1, corner2).multiplyScalar(0.5);
+        wire.castShadow = true;
+        scene.add(wire);
 
-        const baseEdgeGeometry = new THREE.CylinderGeometry(0.1, 0.1, length, 8);
-        const baseEdgeBeam = new THREE.Mesh(baseEdgeGeometry, pyramidOutlineMaterial);
-        baseEdgeBeam.position.copy(midpoint);
-        const targetQuaternion = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction);
-        baseEdgeBeam.quaternion.copy(targetQuaternion);
-        scene.add(baseEdgeBeam);
+        // Add metallic connector at outermost ring end
+        const connectorGeometry = new THREE.SphereGeometry(0.8, 12, 12);
+        const connector = new THREE.Mesh(connectorGeometry, contactMaterial);
+        connector.position.set(ringX, wireY, ringZ);
+        connector.castShadow = true;
+        scene.add(connector);
     }
 }

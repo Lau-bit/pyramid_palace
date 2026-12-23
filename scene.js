@@ -70,19 +70,20 @@ export function initScene() {
     const loadingManager = new THREE.LoadingManager();
     const textureLoader = new THREE.TextureLoader(loadingManager);
 
-    const sandTexture = textureLoader.load('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sand_01/sand_01_diff_1k.jpg');
-    const wallLimestoneTextureBase = textureLoader.load('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_diff_1k.jpg');
-    const wallLimestoneRoughnessTexture = textureLoader.load('https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_plaster_02/white_plaster_02_rough_1k.jpg');
-    const wallLimestoneNormalTexture = textureLoader.load('https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/white_plaster_02/white_plaster_02_nor_gl_1k.png');
+    // Local copies: fetched from their sites, these were most of a 4 s load. Sources in textures/SOURCES.md.
+    const sandTexture = textureLoader.load('./textures/sand_01_diff_1k.jpg');
+    const wallLimestoneTextureBase = textureLoader.load('./textures/white_plaster_02_diff_1k.jpg');
+    const wallLimestoneRoughnessTexture = textureLoader.load('./textures/white_plaster_02_rough_1k.jpg');
+    const wallLimestoneNormalTexture = textureLoader.load('./textures/white_plaster_02_nor_gl_1k.png');
 
     // Load panorama for skybox
-    const skyTexture = textureLoader.load('https://upload.wikimedia.org/wikipedia/commons/3/3b/Sky_image_for_equirectangular_projection.jpg');
+    const skyTexture = textureLoader.load('./textures/Sky_image_for_equirectangular_projection.jpg');
     skyTexture.flipY = false; // Correct orientation for equirectangular
     skyTexture.wrapS = THREE.RepeatWrapping; // Repeat horizontal for seamless longitude wrap
     skyTexture.wrapT = THREE.ClampToEdgeWrapping; // Clamp vertical to avoid polar distortion
 
     // Load mountain panorama for second layer
-    const mountainTexture = textureLoader.load('https://upload.wikimedia.org/wikipedia/commons/5/5f/Schermberg_360%C2%B0_Panorama.jpg');
+    const mountainTexture = textureLoader.load('./textures/Schermberg_360_Panorama.jpg');
     mountainTexture.flipY = true;
     mountainTexture.wrapS = THREE.RepeatWrapping;
     mountainTexture.wrapT = THREE.ClampToEdgeWrapping;

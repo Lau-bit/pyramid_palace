@@ -20,3 +20,6 @@ api-token.txt
 .*-config.json
 *-config.local.json
 
+
+# vendored three.js is a runtime file, not a build artifact
+!vendor/three/build/
